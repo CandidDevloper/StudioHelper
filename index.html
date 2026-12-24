@@ -34,9 +34,10 @@
     <label class="file"><span>My own song<small>MP3, M4A or WAV</small></span><b>Browse</b><input type="file" id="song" accept="audio/*"></label>
   </div>
   <div data-panel="style">
-    <label>Event template<select id="event"><option value="">Custom</option><option value="wedding">Wedding</option><option value="birthday">Birthday</option><option value="baby">Baby shoot</option><option value="house">Housewarming</option><option value="party">Party</option></select></label>
-    <label class="reelonly">Transition<select id="style"><option value="fade">Soft crossfade</option><option value="diamond">Golden diamond reveal</option><option value="shutter">Shutter slices</option><option value="tiles">3D flip mosaic</option><option value="whip">Whip zoom flash</option><option value="prints">Falling prints</option></select></label>
-    <fieldset class="albumonly"><legend>Background</legend><div id="sw"></div><input type="hidden" id="bg" value="0"></fieldset>
+    <label>Event template<select id="event"><option value="">Custom</option><option value="wedding">Wedding</option><option value="birthday">Birthday</option><option value="baby">Baby shoot</option><option value="house">Housewarming</option><option value="party">Party</option><optgroup label="South Indian ceremonies"><option value="muhurtham">Muhurtham (wedding)</option><option value="reception">Reception</option><option value="nichayam">Nichayathartham (engagement)</option><option value="nalangu">Haldi / Nalangu</option><option value="valaikappu">Valaikappu / Seemantham</option><option value="grihapravesam">Gruhapravesam</option><option value="naming">Naming ceremony</option><option value="earpiercing">Ear piercing</option><option value="halfsaree">Half saree function</option><option value="upanayanam">Upanayanam</option><option value="sashtiapthapoorthi">Sashtiapthapoorthi</option><option value="temple">Temple festival</option></optgroup></select></label>
+    <label class="reelonly">Transition<select id="style"><option value="fade">Soft crossfade</option><option value="diamond">Golden diamond reveal</option><option value="shutter">Shutter slices</option><option value="tiles">3D flip mosaic</option><option value="whip">Whip zoom flash</option><option value="prints">Falling prints</option><optgroup label="Grand South Indian"><option value="doors">Temple doors</option><option value="thoranam">Thoranam sweep</option><option value="silk">Silk and zari sweep</option><option value="petals">Flower shower</option><option value="lotus">Lotus bloom</option><option value="deepam">Deepam glow</option><option value="jasmine">Jasmine curtain</option><option value="kolam">Kolam bloom</option></optgroup></select></label>
+    <fieldset><legend>South Indian backgrounds</legend><div id="sw2"></div></fieldset>
+    <fieldset><legend>Classic backgrounds</legend><div id="sw"></div><input type="hidden" id="bg" value="0"></fieldset>
     <label hidden>Own background photo<input type="file" id="bgfile"></label>
     <div class="pair">
       <label>Border<select id="border"><option value="double">Classic double line</option><option value="none">No border</option><option value="corners">Royal corners</option><option value="pearls">Pearl string</option><option value="deco">Art deco</option><option value="vine">Floral vines</option><option value="frame">Broad frame</option></select></label>
@@ -82,6 +83,7 @@
 <script src="photo.js"></script>
 <script src="music.js"></script>
 <script src="beats.js"></script>
+<script src="utsav.js"></script>
 <script src="app.js"></script>
 <script src="reels.js"></script>
 </body></html>

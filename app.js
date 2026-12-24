@@ -90,10 +90,12 @@ const BG=[['Royal maroon','#7a1f38','#1c050c','#e2b866','bokeh'],['Midnight gold
 ['Rose blush','#ffe9e6','#d99a9c','#fff6ee','bokeh'],['Pearl marble','#ffffff','#d9d6d0','#a8946a','marble'],
 ['Sapphire stage','#1f5fa8','#04112b','#bfe0ff','rays'],['Red curtain','#a3141f','#2a0206','#ffcf7a','curtain']],OWN=BG.length;
 const light=()=>[3,6,7].includes(+$('bg').value);
+const UTSAV=OWN+1; // first South Indian background
 function paintBackground(c,W,H){
   const v=+$('bg').value;
   if(v===OWN&&own){const k=Math.max(W/own.width,H/own.height);
     c.drawImage(own,(W-own.width*k)/2,(H-own.height*k)/2,own.width*k,own.height*k);border(c,W,H);return}
+  if(v>=UTSAV&&v<UTSAV+Utsav.names.length){Utsav.paint(c,W,H,v-UTSAV);border(c,W,H);return}
   const [,a,b,g,kind]=BG[v]||BG[0];
   const r=c.createRadialGradient(W/2,H*.4,0,W/2,H/2,W*.65);r.addColorStop(0,a);r.addColorStop(1,b);
   c.fillStyle=r;c.fillRect(0,0,W,H);
@@ -240,7 +242,8 @@ function draw(c,W,H,time){
   const img=spreadImage(s.i),ratio=img.height/img.width;
   let bw=Math.min(W*.74,H*.68/ratio);
   const bh=bw*ratio,pw=bw/2,cy=H/2,cx=W/2,y=cy-bh/2;
-  const framed=$('border').value!=='none',fitW=framed?.88:.94,fitH=framed?.85:.92;
+  const framed=$('border').value!=='none',grand=+$('bg').value>=UTSAV; // close-ups leave room for the decoration
+  const fitW=grand?.84:framed?.88:.94,fitH=grand?.79:framed?.85:.92;
   const close=Math.min(W*fitW/bw,H*Math.min(fitH,.9)/bh);
   let zoom=1,fx=0;
   if(s.type==='in')zoom=mix(1,close,ease(p));
@@ -321,10 +324,15 @@ function prepareMusic(v){
 function needMusic(){const v=$('music').value;if(MOODS[v]&&!song)prepareMusic(v);return making}
 $('music').onchange=()=>{cueClear();chooseMusic()};chooseMusic(true);
 narrow.addEventListener('change',layout);layout();
-[...BG,['My own photo','#666','#666']].forEach(([name,a,b],i)=>{const btn=document.createElement('button');btn.title=name;btn.setAttribute('aria-label',name);
-  btn.style.background=`radial-gradient(circle,${a},${b})`;if(i===OWN)btn.textContent='＋';if(!i)btn.className='on';btn.type='button';
-  btn.onclick=()=>{if(busy)return;if(i===OWN&&!own){$('bgfile').click();return}pick(i)};$('sw').append(btn)});
-function pick(i){$('bg').value=i;[...$('sw').children].forEach((b,j)=>b.classList.toggle('on',i===j));show()}
+function swatch(v,name,host){const btn=document.createElement('button');btn.type='button';btn.title=name;btn.setAttribute('aria-label',name);btn.dataset.v=v;
+  btn.onclick=()=>{if(busy)return;if(v===OWN&&!own){$('bgfile').click();return}pick(v)};host.append(btn);return btn}
+if(reel()){const b=swatch('photo','Soft blur of the photo',$('sw'));b.textContent='Photo';b.className='wide on';$('bg').value='photo'}
+[...BG,['My own photo','#666','#666']].forEach(([name,a,b],i)=>{const btn=swatch(i,name,$('sw'));
+  btn.style.background=`radial-gradient(circle,${a},${b})`;if(i===OWN)btn.textContent='＋';if(!i&&!reel())btn.className='on'});
+// the South Indian ones show a small picture of themselves
+Utsav.names.forEach((name,i)=>{const big=document.createElement('canvas');big.width=384;big.height=reel()?682:216;Utsav.paint(big.getContext('2d'),big.width,big.height,i);
+  const btn=swatch(UTSAV+i,name,$('sw2')),m=document.createElement('canvas');m.width=192;m.height=reel()?341:108;m.getContext('2d').drawImage(big,0,0,m.width,m.height);btn.append(m)});
+function pick(i){$('bg').value=i;for(const b of document.querySelectorAll('#sw button,#sw2 button'))b.classList.toggle('on',b.dataset.v===String(i));show()}
 $('border').onchange=$('bcol').onchange=show;
 $('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';
   if(playing){if(t>=total())t=0;last=performance.now();requestAnimationFrame(tick);needMusic()}sing()};

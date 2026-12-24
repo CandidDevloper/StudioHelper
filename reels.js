@@ -20,19 +20,22 @@ const blurred=new WeakMap();
 function soft(s){let o=blurred.get(s.small);if(o)return o;
   const cover=(src,w,h,f)=>{const n=document.createElement('canvas');n.width=w;n.height=h;const g=n.getContext('2d'),k=Math.max(w/src.width,h/src.height)*1.08;g.filter=f;g.drawImage(src,(w-src.width*k)/2,(h-src.height*k)/2,src.width*k,src.height*k);return n};
   o=cover(cover(s.small,72,128,'none'),360,640,'blur(10px) brightness(.55) saturate(1.3)');blurred.set(s.small,o);return o}
-function back(c,i,u,W,H){const z=Math.max(1,1.1-.005*u);c.drawImage(soft(sheets[i]),W*(1-z)/2,H*(1-z)/2,W*z,H*z)}
+const decorated=()=>$('bg').value!=='photo'&&!(+$('bg').value===OWN&&!own);
+function back(c,i,u,W,H){const z=Math.max(1,(decorated()?1.03:1.1)-.005*u);c.drawImage(decorated()?backdrop(W,H):soft(sheets[i]),W*(1-z)/2,H*(1-z)/2,W*z,H*z)}
 // photos close to 9:16 fill the screen; other shapes are shown whole, always on the same centre line
 function front(c,i,u,W,H,frame){
-  const m=sheets[i].img,r=(m.width/m.height)/(W/H),fill=!frame&&Math.min(r,1/r)>=.8;
-  const k=fill?Math.max(W/m.width,H/m.height):Math.min(W*(frame?.84:.92)/m.width,H*(frame?.68:.8)/m.height),w=m.width*k,h=m.height*k,z=1+.006*u;
-  c.save();c.translate(W/2,H/2);c.scale(z,z);if(!fill){c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=W*.05;c.shadowOffsetY=W*.015}
+  const m=sheets[i].img,r=(m.width/m.height)/(W/H),deco=decorated(),fill=!deco&&!frame&&Math.min(r,1/r)>=.8;
+  const k=fill?Math.max(W/m.width,H/m.height):Math.min(W*(deco?.8:frame?.84:.92)/m.width,H*(deco?.62:frame?.68:.8)/m.height),w=m.width*k,h=m.height*k,z=1+.006*u;
+  c.save();c.translate(W/2,H*(deco?.52:.5));c.scale(z,z);if(!fill){c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=W*.05;c.shadowOffsetY=W*.015}
   if(frame){const b=W*.022;c.fillStyle='#fffaf0';c.fillRect(-w/2-b,-h/2-b,w+2*b,h+4*b);c.shadowColor='transparent'}
+  if(deco&&!frame){const b=W*.014;c.fillStyle='#d9ad4a';c.fillRect(-w/2-b,-h/2-b,w+2*b,h+2*b);c.shadowColor='transparent';c.fillStyle='#fff3c4';c.fillRect(-w/2-b*.45,-h/2-b*.45,w+b*.9,h+b*.9)}
   c.drawImage(m,-w/2,-h/2,w,h);c.restore()}
 const layers=[0,1].map(()=>document.createElement('canvas'));
 function scene(n,i,u,W,H){const o=layers[n];if(o.width!==W||o.height!==H){o.width=W;o.height=H}
   const g=o.getContext('2d');g.imageSmoothingQuality='high';back(g,i,u,W,H);front(g,i,u,W,H);return o}
 const gold='#f0d9a6';
 const FX={
+  ...Utsav.transitions,
   fade(c,A,B,p,W,H){c.drawImage(A,0,0);c.save();c.globalAlpha=ease(p);c.drawImage(B,0,0);c.restore()},
   shutter(c,A,B,p,W,H){c.drawImage(A,0,0);const w=W/9;
     for(let n=0;n<9;n++){const e=ease(clip(p*1.7-n*.085)),y=(n%2?1:-1)*(1-e)*H;
@@ -81,16 +84,31 @@ const EVENTS={wedding:[0,'corners','#d9b56a','piano','fade','Priya weds Arjun'],
   birthday:[4,'pearls','#e3a58f','festive','tiles','Happy 1st Birthday'],
   baby:[6,'vine','#fffaf0','lullaby','prints','Our Little Star'],
   house:[2,'double','#d9b56a','festive','fade','Our New Home'],
-  party:[5,'deco','#d5dbe4','festive','whip','Celebration Night']};
+  party:[5,'deco','#d5dbe4','festive','whip','Celebration Night'],
+  // South Indian ceremonies (backgrounds start after the own-photo slot)
+  muhurtham:[UTSAV+0,'none','#d9b56a','festive','doors','Priya weds Arjun'],
+  reception:[UTSAV+11,'double','#d9b56a','piano','silk','Wedding Reception'],
+  nichayam:[UTSAV+6,'none','#d9b56a','piano','lotus','Nichayathartham'],
+  nalangu:[UTSAV+1,'none','#d9b56a','festive','petals','Haldi and Nalangu'],
+  valaikappu:[UTSAV+2,'none','#fffaf0','lullaby','jasmine','Valaikappu'],
+  grihapravesam:[UTSAV+7,'none','#d9b56a','festive','thoranam','Gruhapravesam'],
+  naming:[UTSAV+8,'none','#fffaf0','lullaby','lotus','Naming Ceremony'],
+  earpiercing:[UTSAV+10,'none','#d9b56a','festive','petals','Ear Piercing Ceremony'],
+  halfsaree:[UTSAV+9,'none','#d9b56a','piano','kolam','Half Saree Function'],
+  upanayanam:[UTSAV+3,'double','#d9b56a','piano','thoranam','Upanayanam'],
+  sashtiapthapoorthi:[UTSAV+5,'none','#d9b56a','piano','deepam','Sashtiapthapoorthi'],
+  temple:[UTSAV+4,'none','#d9b56a','festive','doors','Temple Festival']};
 $('event').onchange=()=>{const v=EVENTS[$('event').value];if(!v)return;
-  const [bg,br,col,music,style,hint]=v;$('border').value=br;$('bcol').value=col;$('style').value=style;$('music').value=music;$('title').placeholder=hint;pick(bg);cueClear();chooseMusic(true)};
+  let [bg,br,col,music,style,hint]=v;const grand=bg>=UTSAV;
+  if(reel()&&!grand)bg='photo'; // the older reel templates keep the soft photo background
+  if(reel()){$('turn').value=grand?1.6:1;$('hold').value=4}$('border').value=br;$('bcol').value=col;$('style').value=style;$('music').value=music;$('title').placeholder=hint;pick(bg);cueClear();chooseMusic(true)};
 
 // project file: 4-byte header length, JSON header, then the original files back to back
 const IDS=['beatsync','vtype','layout','sfrom','sto','event','style','bg','border','bcol','music','title','sabove','sname','sline','sinfo','spark','hold','turn','tour','q','name'];
 for(const id of ['cover','bgfile','studio'])$(id).addEventListener('change',e=>{if(e.target.files[0])kept[id]=e.target.files[0]});
 $('psave').onclick=()=>{if(busy||pending||!sheets.length){$('status').textContent='Add your photos first, then save the project.';return}
   const files=[...sheets.map(s=>['sheet',s.file]),...Object.entries(kept).filter(([k])=>k!=='song'||$('music').value==='own')];
-  const head=new Blob([JSON.stringify({v:1,set:Object.fromEntries(IDS.filter(id=>$(id)).map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value])),
+  const head=new Blob([JSON.stringify({v:1,set:{bgv:2,...Object.fromEntries(IDS.filter(id=>$(id)).map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value]))},
     files:files.map(([role,f])=>({role,name:f.name,type:f.type,size:f.size}))})]);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([new Uint32Array([head.size]),head,...files.map(x=>x[1])]));
   a.download=($('name').value.trim()||'project').replace(/[\\/:*?"<>|]/g,'')+'.albumproj';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
@@ -107,7 +125,8 @@ $('popen').onchange=async e=>{const f=e.target.files[0];if(!f||busy||pending)ret
     apply();document.body.classList.toggle('reel',reel());
     for(const {role,file} of files)if(role!=='sheet'){kept[role]=file;await $(role).onchange({target:{files:[file]}})}
     await $('files').onchange({target:{files:files.filter(x=>x.role==='sheet').map(x=>x.file)},keep:true});
-    apply();for(const k in kept)named(k,kept[k].name);pick(+h.set.bg);if(h.set.music!=='own'||own_song)chooseMusic(true);t=0;sharp();
+    apply();if(reel()&&!h.set.bgv)$('bg').value='photo'; // older reel projects never showed a background
+    for(const k in kept)named(k,kept[k].name);pick($('bg').value);if(h.set.music!=='own'||own_song)chooseMusic(true);t=0;sharp();
   }catch{$('status').textContent='Could not open that project file.'}};
 
 if(reel())sharp();
