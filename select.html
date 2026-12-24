@@ -12,24 +12,29 @@
 <main id="make">
   <section class="box">
     <h2 style="margin-top:0">Photos for the client to choose from</h2>
-    <p class="hint">Choose the event photos (or a whole folder). The app makes one small web page with a thumbnail of each photo. Send that page to the client on WhatsApp. They open it on their phone, tap the heart on the photos they want, and send the list back. Nothing is uploaded anywhere.</p>
+    <p class="hint">Choose the event photos (or a whole folder). The app makes a themed web page of the photos. Send that page to the client on WhatsApp. They open it on their phone, tap the heart on the photos they want, and send the list back. Nothing is uploaded anywhere.</p>
     <div class="btns">
       <label class="btn primary filebtn" style="position:relative">Choose photos<input type="file" id="files" multiple></label>
       <label class="btn filebtn" style="position:relative">Choose a folder<input type="file" id="folder" webkitdirectory></label>
       <span id="count" class="hint">No photos chosen yet.</span>
     </div>
   </section>
-  <section class="box">
-    <div class="grid2">
-      <label>Event or client name<input id="title" placeholder="Priya and Arjun Wedding" maxlength="80"></label>
-      <label>Studio name<input id="studio" placeholder="Your studio" maxlength="60"></label>
-      <label>Your WhatsApp number<input id="phone" inputmode="tel" placeholder="98765 43210" maxlength="20"></label>
-      <label>How many photos can the client choose?<input id="max" type="number" min="1" max="2000" value="40"></label>
-      <label>Thumbnail size<select id="size"><option value="360">Small (360 px, smallest file)</option><option value="480" selected>Medium (480 px)</option><option value="640">Large (640 px)</option><option value="800">Extra large (800 px, biggest file)</option></select></label>
-    </div>
-    <div class="btns"><button id="make-btn" class="primary" disabled>Make the selection page</button><button id="cancel-btn" hidden>Cancel</button><span id="mstatus" class="hint" role="status"></span></div>
-    <div class="barline" id="mbar" hidden><div></div></div>
-    <div class="btns" id="done" hidden><a id="dl" class="btn primary">Save the selection page</a><button id="shr" hidden>Share</button><span id="dsize" class="hint"></span></div>
+  <section class="box"><div class="grid2">
+    <label>Theme<select id="theme"></select></label>
+    <label>Bride, child or event title<input id="name1" placeholder="Priya" maxlength="60"></label>
+    <label>Groom or second name (optional)<input id="name2" placeholder="Arjun" maxlength="60"></label>
+    <label>Function name<input id="event" placeholder="Wedding" maxlength="60"></label>
+    <label>Date<input id="date" placeholder="24 December 2026" maxlength="40"></label>
+    <label>Studio name<input id="studio" maxlength="60"></label>
+    <label>Studio logo<input type="file" id="logo" accept="image/*"></label>
+    <label>Your WhatsApp number<input id="phone" inputmode="tel" maxlength="20"></label>
+    <label>Photos the client can choose<input id="max" type="number" min="1" max="2000" value="40"></label>
+    <label>Photo quality<select id="quality"><option value="full">Original, one HTML file (large)</option><option value="folder">Original, folder (best for big events)</option><option value="high">High 2560 px, one smaller file</option></select></label>
+  </div>
+  <div class="btns"><button id="preview-btn" disabled>Preview</button><button id="make-btn" class="primary" disabled>Looks good, generate</button><button id="cancel-btn" hidden>Cancel</button><span id="mstatus" class="hint" role="status"></span></div>
+  <div class="barline" id="mbar" hidden><div></div></div>
+  <div class="btns" id="done" hidden><a id="dl" class="btn primary">Save the selection page</a><button id="shr" hidden>Share</button><span id="dsize" class="hint"></span></div>
+  <iframe id="pv" title="Preview of the client page" hidden style="display:block;width:100%;max-width:420px;height:720px;margin:14px auto 0;border:1px solid var(--line);border-radius:12px"></iframe>
   </section>
 </main>
 
@@ -56,99 +61,7 @@
 </main>
 </div>
 
-<!-- The page that the client opens. It is plain HTML with no outside links, so it works offline. -->
-<script type="text/plain" id="tpl"><!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Choose your photos</title>
-<style>
-:root{--ink:#f4efe4;--gold:#e8c477;--mut:#a9afba}
-*{box-sizing:border-box}body{margin:0;background:#14161a;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{position:sticky;top:0;z-index:5;background:#14161af0;padding:10px 14px;border-bottom:1px solid #ffffff22;display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap}
-h1{font:400 19px Georgia,serif;margin:0;flex:1 1 170px}h1 small{display:block;font:400 12px system-ui;color:var(--mut)}
-.count{font-weight:800;color:var(--gold);white-space:nowrap}
-button{font:600 14px system-ui,sans-serif;min-height:42px;padding:0 14px;border-radius:8px;border:1px solid #ffffff44;background:#ffffff14;color:var(--ink);cursor:pointer}
-button.p{background:var(--gold);color:#1a1410;border-color:var(--gold)}button:disabled{opacity:.45}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;padding:8px}
-.c{position:relative;aspect-ratio:1;background:#222;border-radius:8px;overflow:hidden;cursor:pointer}
-.c img{width:100%;height:100%;object-fit:cover;display:block}
-.c .n{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 4px;font-size:11px;background:linear-gradient(transparent,#000b);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.heart{position:absolute;right:6px;top:6px;width:38px;height:38px;min-height:0;padding:0;border-radius:19px;background:#000a;border:0;font-size:21px;line-height:38px;color:#fff}
-.c.on{outline:3px solid var(--gold);outline-offset:-3px}.c.on .heart{background:var(--gold);color:#b3122b}
-.c.hide{display:none}
-.sheet{position:fixed;inset:0;background:#000f;display:none;flex-direction:column;z-index:10}
-.sheet.show{display:flex}
-.sheet .top{display:flex;gap:8px;padding:10px;align-items:center;justify-content:space-between}
-.sheet .body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px;position:relative}
-.sheet .body img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
-.sheet .bot{padding:10px;display:flex;gap:8px;align-items:center}
-.sheet input{flex:1;min-height:42px;border-radius:8px;border:1px solid #ffffff44;background:#ffffff14;color:var(--ink);padding:0 12px;font:15px system-ui}
-.nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;padding:0;font-size:24px;background:#0008}.nav.l{left:4px}.nav.r{right:4px}
-.list{overflow:auto;flex:1;padding:6px 12px}
-.list .it{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff1c}
-.list img{width:54px;height:54px;object-fit:cover;border-radius:6px}.list .t{flex:1;min-width:0}.list .t b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.list input{width:100%;min-height:36px;margin-top:4px;border-radius:6px;border:1px solid #ffffff33;background:#ffffff10;color:var(--ink);padding:0 8px;font:14px system-ui}
-.hint{color:var(--mut);font-size:13px;padding:0 14px}
-</style></head><body>
-<header><h1 id="ttl"></h1><span class="count" id="cnt"></span><button id="only">Chosen only</button><button class="p" id="review">Review and send</button></header>
-<p class="hint" id="help">Tap a photo to see it larger. Tap the heart to choose it.</p>
-<div id="nojs" style="margin:16px;padding:16px;border:1px solid var(--gold);border-radius:8px;font-size:17px"><b>Your photos cannot be shown in this preview.</b><br>Save this file, then open it with a web browser such as Chrome. If it still does not work, please tell your studio.</div>
-<div class="grid" id="grid"></div>
-
-<div class="sheet" id="lb"><div class="top"><span id="lbn"></span><button id="lbx">Close</button></div>
-<div class="body"><button class="nav l" id="prev" aria-label="Previous">‹</button><img id="lbi" alt=""><button class="nav r" id="next" aria-label="Next">›</button></div>
-<div class="bot"><input id="lbnote" placeholder="Note for this photo (optional): full page, retouch…" maxlength="80"><button class="p" id="lbh">♥ Choose</button></div></div>
-
-<div class="sheet" id="rv"><div class="top"><b id="rvt"></b><button id="rvx">Back</button></div>
-<div class="list" id="rvl"></div>
-<div class="bot" style="flex-wrap:wrap"><button class="p" id="wa">Send on WhatsApp</button><button id="file">Save or share selection file</button><button id="cp">Copy message</button></div></div>
-
-<script>
-const PACK=/*PACK*/null;
-document.getElementById('nojs').remove();
-const KEY='sel-'+PACK.id;let sel={};
-try{sel=JSON.parse(localStorage.getItem(KEY)||'{}')}catch{}
-const $=id=>document.getElementById(id);let only=false,cur=-1;
-const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(sel))}catch{}};
-const chosen=()=>PACK.items.filter(i=>i.n in sel);
-$('ttl').innerHTML='';$('ttl').append(PACK.title||'Choose your photos');
-if(PACK.studio){const s=document.createElement('small');s.textContent=PACK.studio;$('ttl').append(s)}
-$('help').textContent='Tap a photo to see it larger. Tap the heart to choose it. You can choose up to '+PACK.max+' photos.';
-const cells=PACK.items.map((it,i)=>{const d=document.createElement('div');d.className='c';
-  const im=document.createElement('img');im.src=it.t;im.alt=it.n;im.loading='lazy';
-  const n=document.createElement('div');n.className='n';n.textContent=it.n.replace(/\.[^.]+$/,'');
-  const h=document.createElement('button');h.className='heart';h.textContent='♥';h.setAttribute('aria-label','Choose '+it.n);
-  h.onclick=e=>{e.stopPropagation();toggle(i)};d.onclick=()=>open(i);d.append(im,n,h);$('grid').append(d);return d});
-function paint(){cells.forEach((d,i)=>{const on=PACK.items[i].n in sel;d.classList.toggle('on',on);d.classList.toggle('hide',only&&!on)});
-  const n=Object.keys(sel).length;$('cnt').textContent=n+' of '+PACK.max;$('only').textContent=only?'Show all':'Chosen only';
-  if(cur>=0){const on=PACK.items[cur].n in sel;$('lbh').textContent=on?'♥ Chosen':'♥ Choose';$('lbh').className=on?'':'p'}}
-function toggle(i){const k=PACK.items[i].n;
-  if(k in sel)delete sel[k];else{if(Object.keys(sel).length>=PACK.max){alert('You can choose up to '+PACK.max+' photos. Remove one to choose another.');return}sel[k]=''}
-  keep();paint()}
-function open(i){cur=i;const it=PACK.items[i];$('lbi').src=it.t;$('lbn').textContent=(i+1)+' of '+PACK.items.length+'   '+it.n;$('lbnote').value=sel[it.n]||'';$('lbnote').disabled=!(it.n in sel);$('lb').classList.add('show');paint()}
-$('lbx').onclick=()=>{$('lb').classList.remove('show');cur=-1};
-$('prev').onclick=()=>open((cur+PACK.items.length-1)%PACK.items.length);$('next').onclick=()=>open((cur+1)%PACK.items.length);
-$('lbh').onclick=()=>{toggle(cur);$('lbnote').disabled=!(PACK.items[cur].n in sel);$('lbnote').value=sel[PACK.items[cur].n]||''};
-$('lbnote').oninput=()=>{const k=PACK.items[cur].n;if(k in sel){sel[k]=$('lbnote').value.replace(/[|\n]/g,' ');keep()}};
-$('only').onclick=()=>{only=!only;paint()};
-document.addEventListener('keydown',e=>{if(!$('lb').classList.contains('show'))return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click();if(e.key==='Escape')$('lbx').click()});
-function message(){const c=chosen();return 'Photo selection: '+(PACK.title||'')+'\nChosen '+c.length+' of '+PACK.max+' allowed\n\n'+c.map((it,i)=>(i+1)+'. '+it.n+(sel[it.n]?' | '+sel[it.n]:'')).join('\n')}
-function fileData(){return new File([JSON.stringify({v:1,pack:PACK.id,title:PACK.title,items:chosen().map(it=>({name:it.n,note:sel[it.n]||''}))},null,1)],'selection.json',{type:'application/json'})}
-$('review').onclick=()=>{const c=chosen();$('rvt').textContent='Your '+c.length+' chosen photo'+(c.length===1?'':'s');
-  $('rvl').replaceChildren(...c.map(it=>{const d=document.createElement('div');d.className='it';const im=document.createElement('img');im.src=it.t;
-    const t=document.createElement('div');t.className='t';const b=document.createElement('b');b.textContent=it.n;const inp=document.createElement('input');inp.placeholder='Note (optional)';inp.value=sel[it.n]||'';inp.maxLength=80;
-    inp.oninput=()=>{sel[it.n]=inp.value.replace(/[|\n]/g,' ');keep()};t.append(b,inp);d.append(im,t);return d}));
-  $('wa').disabled=$('cp').disabled=$('file').disabled=!c.length;$('rv').classList.add('show')};
-$('rvx').onclick=()=>$('rv').classList.remove('show');
-$('wa').onclick=()=>{const m=message(),p=(PACK.phone||'').replace(/\D/g,''),u='https://wa.me/'+p+'?text='+encodeURIComponent(m);
-  if(u.length>7000){navigator.clipboard&&navigator.clipboard.writeText(m).catch(()=>{});alert('Your list is long, so it was copied. WhatsApp will open: paste the message there.');location.href='https://wa.me/'+p}
-  else location.href=u};
-$('cp').onclick=()=>{const m=message();(navigator.clipboard?navigator.clipboard.writeText(m):Promise.reject()).then(()=>alert('Copied. Paste it into WhatsApp.'),()=>prompt('Copy this message:',m))};
-$('file').onclick=()=>{const f=fileData();
-  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Photo selection'}).catch(()=>{})}
-  else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='selection.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}};
-paint();
-<\/script></body></html></script>
-
 <script src="photo.js"></script>
+<script src="client.js"></script>
 <script src="select.js"></script>
 </body></html>
