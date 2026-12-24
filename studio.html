@@ -1,0 +1,103 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio Manager</title><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><script src="qr.js"></script>
+<link rel="stylesheet" href="ui.css"></head><body class="studio">
+<header class="bar"><div class="brand"><img src="icon-192.png" alt=""><h1>Studio Manager</h1></div><nav class="apps" id="appnav"></nav><script src="nav.js"></script></header><div class="page"><nav id="nav" class="tabs"></nav><main id="main"></main></div>
+<script>
+const KEY='studio-data-v1',$=id=>document.getElementById(id);
+const blank=()=>({studio:{name:'',phone:'',address:'',gstin:''},clients:[],payments:[],expenses:[]});
+let db=blank(),broken=false;
+// all reading and writing goes through these two, so an online database can replace them later
+function read(){try{const t=localStorage.getItem(KEY);if(t)db={...blank(),...JSON.parse(t)}}catch{broken=true}}
+function save(){if(broken){alert('Saved data could not be read, so nothing is being overwritten.');return false}
+  try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{alert('Could not save. Storage may be full or blocked.');return false}}
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>new Date().toLocaleDateString('en-CA'),rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const sum=a=>a.reduce((n,x)=>n+ +x.amount,0);
+const r2=n=>Math.round((+n||0)*100+1e-9)/100,total=c=>r2((+c.amount||0)*(1+(+c.gst||0)/100)),paid=c=>r2(sum(db.payments.filter(p=>p.client===c.id))),due=c=>r2(total(c)-paid(c));
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const safe=v=>String(v??'').replace(/[^\w-]/g,'');
+const byId=id=>db.clients.find(c=>c.id===id);
+const STATUS=['Enquiry','Booked','Shot','Photo selection','Editing','Album printing','Delivered','Cancelled'];
+const CF=[['name','Client name'],['phone','WhatsApp number','tel'],['event','Event (wedding, birthday…)'],['date','Event date','date'],['venue','Venue'],['staff','Photographer'],['status','Status',STATUS],['amount','Package amount ₹','number'],['gst','GST % (0 if none)','number'],['follow','Follow up on','date'],['notes','Notes']];
+function form(id,fields,v,label){return `<form id="${id}">`+fields.map(([k,l,t='text'])=>`<label>${l}`+(Array.isArray(t)?`<select name="${k}">${t.map(o=>{const[val,txt]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}"${val===v[k]?' selected':''}>${esc(txt)}</option>`}).join('')}</select>`:`<input name="${k}" type="${t}" value="${esc(v[k])}"${t==='number'?' min="0" step="any"':''}${['name','amount'].includes(k)&&id!=='cf'||k==='name'?' required':''}>`)+'</label>').join('')+`<button class="primary">${label}</button></form>`}
+const onSubmit=(id,fn)=>{$(id).onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.target)))}};
+const card=c=>`<div class="card"><div><b>${esc(c.name)}</b><span class="tag">${esc(c.status)}</span><br><span class="none">${[c.event,c.date||'No date',c.staff].filter(Boolean).map(esc).join(', ')}. Balance ${rs(due(c))}</span></div><button data-open="${esc(c.id)}">Open</button></div>`;
+let tab='Home',current=null;
+const URLS={album:'index.html',reel:'reel.html',beforeafter:'beforeafter.html',invite:'invite.html',select:'select.html'},
+  TOOLNAME={album:'album video',reel:'reel',beforeafter:'before / after',invite:'e-invite',select:'selection page'},
+  DELIV=[['album','Album video'],['reel','Reel'],['ba','Before / After'],['invite','E-invite'],['sel','Selection']];
+const evKey=e=>{e=String(e||'').toLowerCase();return /wedding|marriage|muhurt/.test(e)?'wedding':/birthday/.test(e)?'birthday':/baby|valaik|shower/.test(e)?'baby':/house|griha/.test(e)?'house':/party|reception|sangeet/.test(e)?'party':''};
+const V={
+Home(){const live=db.clients.filter(c=>c.status!=='Cancelled');
+  const old=!db.backedUp||(Date.now()-new Date(db.backedUp))/864e5>14,banner=db.clients.length&&old?'<div class="warn">'+(db.backedUp?'Your last backup was on '+esc(db.backedUp)+'. ':'You have not made a backup yet. ')+'Open Settings and choose Download backup, then keep the file somewhere safe.</div>':'';
+  const next=live.filter(c=>c.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));
+  const follow=live.filter(c=>c.follow&&c.follow<=today()&&c.status!=='Delivered');
+  const owing=live.filter(c=>c.status!=='Enquiry'&&due(c)>0);
+  const empty=t=>`<p class="none">${t}</p>`;
+  return banner+`<div class="stats"><div><span>Pending payments</span><strong>${rs(owing.reduce((n,c)=>n+due(c),0))}</strong></div><div><span>Upcoming events</span><strong>${next.length}</strong></div><div><span>Follow-ups due</span><strong>${follow.length}</strong></div></div><div class="cols"><section><h2>Follow up today</h2>${follow.map(card).join('')||empty('Nothing due today.')}</section><section><h2>Upcoming events</h2>${next.map(c=>(c.status!=='Enquiry'&&next.some(o=>o!==c&&o.status!=='Enquiry'&&o.date===c.date)?'<div class="warn">More than one event on this date</div>':'')+card(c)).join('')||empty('No upcoming events. Add a booking under Clients.')}</section></div>`},
+Clients(){return `<h2>${current?'Edit client':'New enquiry or booking'}</h2>${form('cf',CF,byId(current)||{status:'Enquiry',gst:0},'Save client')}<div id="extra"></div><h2>All clients</h2><input id="find" placeholder="Search name, phone or event"><div id="list"></div>`},
+Expenses(){return `<h2>Add expense</h2>${form('ef',[['date','Date','date'],['type','Type',['Printing','Album','Freelancer','Travel','Rent','Equipment','Salary','Other']],['amount','Amount ₹','number'],['client','For event',[['','General'],...db.clients.map(c=>[c.id,c.name+' '+c.event])]],['note','Note']],{date:today()},'Add expense')}`+
+  [...db.expenses].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="card">${esc(x.date)} · ${esc(x.type)} · ${rs(x.amount)} · ${esc(byId(x.client)?.name||'General')} ${esc(x.note)} <button data-del="expenses:${esc(x.id)}">Delete</button></div>`).join('')},
+Reports(){const months=[...new Set([...db.payments,...db.expenses].map(x=>(x.date||'').slice(0,7)).filter(Boolean))].sort().reverse();
+  const row=(n,a,b)=>`<tr><td>${esc(n)}</td><td>${rs(a)}</td><td>${rs(b)}</td><td>${rs(a-b)}</td></tr>`;
+  return `<h2>By month (money received)</h2><table><tr><th>Month</th><th>Received</th><th>Spent</th><th>Profit</th></tr>${months.map(m=>row(m,sum(db.payments.filter(x=>(x.date||'').startsWith(m))),sum(db.expenses.filter(x=>(x.date||'').startsWith(m))))).join('')}</table><h2>By event (package without GST)</h2><table><tr><th>Event</th><th>Package</th><th>Costs</th><th>Margin</th></tr>${db.clients.filter(c=>!['Enquiry','Cancelled'].includes(c.status)).map(c=>row(c.name+' · '+c.event,+c.amount||0,sum(db.expenses.filter(x=>x.client===c.id)))).join('')}</table>`},
+Deliver(){const live=db.clients.filter(c=>c.status!=='Cancelled'),Pm=db.pay||{};
+  const chip=(attr,key,id,label,on)=>`<button class="chip${on?' on':''}" data-${attr}="${key}:${esc(id)}">${label}</button>`;
+  return `<h2>Payment and tax details for invoices</h2><p class="none">Used on the printed invoice: the UPI QR code for the balance, and the GST lines.</p>${form('uf',[['upi','UPI ID (for example name@bank)'],['upn','Name shown to the payer'],['gstmode','GST type',[['split','Same state: CGST + SGST'],['igst','Other state: IGST']]],['hsn','HSN or SAC code (optional)']],Pm,'Save details')}
+  <h2>Make something for a client</h2><p class="none">The first row opens a video maker with this client's name filled in. The second row is your own delivery checklist: tap an item when it has been delivered.</p>`+
+  (live.map(c=>`<div class="card"><div><b>${esc(c.name)}</b><span class="tag">${esc(c.status)}</span><br><span class="none">${[c.event,c.date||'No date'].filter(Boolean).map(esc).join(', ')}</span>
+  <div class="chips" style="margin-top:8px">${Object.entries(URLS).map(([k,u])=>chip('go',k,c.id,'Make '+TOOLNAME[k],false)).join('')}</div>
+  <div class="chips" style="margin-top:6px">${DELIV.map(([k,l])=>chip('dv',k,c.id,(((c.deliv||{})[k])?'✓ ':'')+l,(c.deliv||{})[k])).join('')}</div></div></div>`).join('')||'<p class="none">Add a client under Clients first.</p>')},
+Settings(){return `<h2>Studio details</h2>${form('sf',[['name','Studio name'],['phone','Phone'],['address','Address'],['gstin','GSTIN (optional)']],db.studio,'Save details')}<h2>Backup</h2><p>Data is stored only in this browser on this device. Download a backup often and keep it somewhere else.</p><p>Last backup: ${esc(db.backedUp||'never')}</p><button id="exp">Download backup</button> <label>Restore a backup<input type="file" id="imp" accept=".json"></label>`}};
+const MSG={'Enquiry reply':['Thank you for contacting {studio} about your {event} on {date}. Shall we call you to discuss packages?','உங்கள் {event} ({date}) குறித்து {studio}-ஐ தொடர்பு கொண்டதற்கு நன்றி. பேக்கேஜ் பற்றி பேச உங்களை அழைக்கலாமா?'],
+'Follow-up':['Just checking about your {event} on {date}. Can we hold the date for you?','{date} அன்று நடைபெறும் உங்கள் {event} பற்றி கேட்கிறோம். அந்த தேதியை உங்களுக்காக ஒதுக்கி வைக்கலாமா?'],
+'Quotation':['Our quotation for your {event}: {total}. Please let us know if this suits you.','உங்கள் {event}-க்கான மதிப்பீடு: {total}. உங்கள் விருப்பத்தை தெரிவிக்கவும்.'],
+'Booking confirmed':['Your {event} on {date} is confirmed with {studio}. Thank you!','{date} அன்று உங்கள் {event} முன்பதிவு {studio}-இல் உறுதி செய்யப்பட்டது. நன்றி!'],
+'Payment received':['We have received {paid} so far. Balance: {due}. Thank you.','இதுவரை {paid} பெற்றுள்ளோம். நிலுவை: {due}. நன்றி.'],
+'Balance reminder':['A gentle reminder: the balance for your {event} is {due}.','அன்பான நினைவூட்டல்: உங்கள் {event}-க்கான நிலுவைத் தொகை {due}.'],
+'Shoot reminder':['Reminder: our team will be there for your {event} on {date}. Venue: {venue}.','நினைவூட்டல்: {date} அன்று உங்கள் {event}-க்கு எங்கள் குழு வரும். இடம்: {venue}.'],
+'Photo selection':['Your photos are ready for selection. Please send us your choices for the album.','உங்கள் புகைப்படங்கள் தேர்வுக்கு தயாராக உள்ளன. ஆல்பத்திற்கான உங்கள் தேர்வை அனுப்பவும்.'],
+'Ready for delivery':['Your {event} album and video are ready. When can you collect them?','உங்கள் {event} ஆல்பம் மற்றும் வீடியோ தயார். எப்போது பெற்றுக்கொள்ள வருவீர்கள்?'],
+'Review request':['We loved covering your {event}. Could you share a short review of {studio}?','உங்கள் {event}-ஐ படம் பிடித்ததில் மகிழ்ச்சி. {studio} பற்றி ஒரு சிறிய கருத்தைப் பகிர முடியுமா?'],
+'Anniversary / birthday wish':['Warm wishes from all of us at {studio} on your special day!','உங்கள் சிறப்பான நாளில் {studio} குழுவின் இனிய நல்வாழ்த்துகள்!']};
+function details(c){$('extra').innerHTML=`<h2>Payments: paid ${rs(paid(c))}, balance ${rs(due(c))}</h2>${db.payments.filter(p=>p.client===c.id).map(p=>`<div class="card">${esc(p.date)} · ${rs(p.amount)} · ${esc(p.mode)} <button data-del="payments:${esc(p.id)}">Delete</button></div>`).join('')}${form('pf',[['date','Date','date'],['amount','Amount ₹','number'],['mode','Mode',['Cash','UPI','Bank','Card']]],{date:today()},'Add payment')}
+  <h2>Message</h2><select id="mt">${Object.keys(MSG).map(k=>`<option>${k}</option>`)}</select> <select id="ml"><option value="0">English</option><option value="1">Tamil</option></select><textarea id="mx" rows="5"></textarea><button id="wa">Open in WhatsApp</button> <button id="cp">Copy</button>
+  <p><button id="qt">Print quotation</button> <button id="iv">Print invoice</button> <button data-del="clients:${esc(c.id)}">Delete client</button></p>`;
+  const fill=()=>{const d={studio:db.studio.name||'our studio',event:c.event||'event',date:c.date||'(date)',venue:c.venue||'(venue)',total:rs(total(c)),paid:rs(paid(c)),due:rs(due(c))};
+    $('mx').value=($('ml').value==='1'?'வணக்கம் ':'Hello ')+c.name+',\n'+MSG[$('mt').value][$('ml').value].replace(/\{(\w+)\}/g,(m,k)=>d[k])+(db.studio.name?'\n- '+db.studio.name:'')};
+  $('mt').onchange=$('ml').onchange=fill;fill();
+  onSubmit('pf',v=>{db.payments.push({...v,date:v.date||today(),id:uid(),client:c.id});save();render()});
+  $('wa').onclick=()=>{let n=(c.phone||'').replace(/\D/g,'').replace(/^0+/,'');if(n.length===10)n='91'+n;if(!n)return alert('Add the WhatsApp number first.');window.open(`https://wa.me/${n}?text=${encodeURIComponent($('mx').value)}`,'_blank','noopener,noreferrer')};
+  $('cp').onclick=()=>{const b=$('cp');(navigator.clipboard?navigator.clipboard.writeText($('mx').value):Promise.reject()).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)},()=>{$('mx').select();b.textContent='Press Ctrl+C to copy'})};
+  $('qt').onclick=()=>paper(c,'Quotation');$('iv').onclick=()=>paper(c,'Invoice')}
+function paper(c,kind){const s=db.studio,Pm=db.pay||{},base=+c.amount||0,g=+c.gst||0,gstAmt=r2(total(c)-base);
+  if(kind==='Invoice'&&!c.invNo){db.invSeq=(db.invSeq||0)+1;c.invNo='INV-'+String(db.invSeq).padStart(4,'0');save()}
+  const gstRows=g?(Pm.gstmode==='igst'?`<tr><td>IGST ${g}%</td><td>${rs(gstAmt)}</td></tr>`:`<tr><td>CGST ${g/2}%</td><td>${rs(gstAmt/2)}</td></tr><tr><td>SGST ${g/2}%</td><td>${rs(gstAmt/2)}</td></tr>`):`<tr><td>GST 0%</td><td>${rs(0)}</td></tr>`;
+  let qr='';
+  if(kind==='Invoice'&&Pm.upi&&due(c)>0){try{const url=`upi://pay?pa=${encodeURIComponent(Pm.upi.trim()).replace('%40','@')}&pn=${encodeURIComponent(Pm.upn||s.name||'')}&am=${due(c).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Invoice '+c.invNo)}`;
+    qr=`<div class="qrbox">${QR.svg(url,160,'M',2)}<div><b>Pay the balance ${rs(due(c))} by UPI</b><br>Scan with any UPI app<br><span class="none">${esc(Pm.upi)}</span></div></div>`}catch{}}
+  $('main').innerHTML=`<button id="pr">Print or save as PDF</button> <button id="bk">Back</button><h2>${esc(s.name)}</h2><p>${esc(s.address)} ${esc(s.phone)} ${s.gstin?'<br>GSTIN: '+esc(s.gstin):''}</p><h3>${kind}${kind==='Invoice'?' No. '+esc(c.invNo):''} · ${today()}</h3>${Pm.hsn?'<p>HSN/SAC: '+esc(Pm.hsn)+'</p>':''}<p>${esc(c.name)} · ${esc(c.phone)}</p><table><tr><td>${esc(c.event)} coverage, ${esc(c.date)}</td><td>${rs(base)}</td></tr>${gstRows}<tr><th>Total</th><th>${rs(total(c))}</th></tr>${kind==='Invoice'?`<tr><td>Paid</td><td>${rs(paid(c))}</td></tr><tr><th>Balance</th><th>${rs(due(c))}</th></tr>`:''}</table>${qr}`;
+  $('pr').onclick=()=>print();$('bk').onclick=render}
+function render(){$('nav').innerHTML=Object.keys(V).map(k=>`<button data-tab="${k}" class="${k===tab?'on':''}">${k}</button>`).join('');$('main').innerHTML=V[tab]();
+  if(tab==='Clients'){const list=()=>{const q=$('find').value.toLowerCase();$('list').innerHTML=db.clients.filter(c=>(c.name+c.phone+c.event).toLowerCase().includes(q)).map(card).join('')};$('find').oninput=list;list();
+    onSubmit('cf',v=>{const c=byId(current);if(c)Object.assign(c,v);else db.clients.push({...v,id:current=uid()});save();render()});if(byId(current))details(byId(current))}
+  if(tab==='Expenses')onSubmit('ef',v=>{db.expenses.push({...v,date:v.date||today(),id:uid()});save();render()});
+  if(tab==='Deliver')onSubmit('uf',v=>{db.pay=v;save();render()});
+  if(tab==='Settings'){onSubmit('sf',v=>{db.studio=v;save();try{if(v.name&&!localStorage.getItem('sname'))localStorage.setItem('sname',v.name);if(v.phone&&!localStorage.getItem('sinfo'))localStorage.setItem('sinfo',v.phone)}catch{}render()});
+    $('exp').onclick=()=>{db.backedUp=today();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download=`studio-backup-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);render()};
+    $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(![d.clients,d.payments,d.expenses].every(Array.isArray))throw 0;
+      if(!confirm('Replace all data on this device with this backup?'))return;
+      d.clients=d.clients.map(c=>({...c,id:safe(c.id)||uid()}));d.payments=d.payments.map(p=>({...p,id:safe(p.id)||uid(),client:safe(p.client)}));d.expenses=d.expenses.map(x=>({...x,id:safe(x.id)||uid(),client:safe(x.client)}));
+      db={...blank(),...d};broken=false;save();current=null;render()}catch{alert('That is not a Studio Manager backup.')}}}}
+document.onclick=e=>{const d=e.target.dataset||{};
+  if(d.tab){tab=d.tab;current=null;render()}
+  if(d.open){tab='Clients';current=d.open;render();scrollTo(0,0)}
+  if(d.go){const i=d.go.indexOf(':'),k=d.go.slice(0,i),c=byId(d.go.slice(i+1));
+    if(c&&URLS[k]){try{localStorage.setItem('handoff-v1',JSON.stringify({ts:Date.now(),tool:k,client:{name:c.name,event:c.event,date:c.date,venue:c.venue,phone:c.phone,title:c.name,eventKey:evKey(c.event)}}))}catch{}
+      window.open(URLS[k],'_blank','noopener')}}
+  if(d.dv){const i=d.dv.indexOf(':'),k=d.dv.slice(0,i),c=byId(d.dv.slice(i+1));if(c&&DELIV.some(x=>x[0]===k)){c.deliv={...c.deliv,[k]:!(c.deliv||{})[k]};save();render()}}
+  if(d.del&&['clients','payments','expenses'].includes(d.del.split(':')[0])&&confirm(d.del.startsWith('clients:')?'Delete this client and all their payments? Past income reports will change too. To keep the records, set the status to Cancelled instead.':'Delete this? It cannot be undone.')){const i=d.del.indexOf(':'),list=d.del.slice(0,i),id=d.del.slice(i+1);db[list]=db[list].filter(x=>x.id!==id);
+    if(list==='clients'){db.payments=db.payments.filter(p=>p.client!==id);db.expenses.forEach(x=>{if(x.client===id)x.client=''});current=null}save();render()}};
+onstorage=()=>{read();render()};
+read();render();navigator.storage?.persist?.();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>

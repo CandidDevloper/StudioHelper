@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Album Video Maker</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="ui.css">
+<script src="mp4-muxer.js"></script>
+</head><body class="editor empty">
+<header class="bar">
+  <div class="brand"><img src="icon-192.png" alt=""><h1>Album Video Maker</h1></div>
+  <nav class="apps" id="appnav"></nav><script src="nav.js"></script>
+  <div class="actions">
+    <label class="btn filebtn">Open project<input type="file" id="popen" accept=".albumproj"></label>
+    <button id="psave">Save project</button>
+    <button id="render" class="primary" disabled>Render video</button>
+  </div>
+</header>
+<main>
+<aside class="panel">
+  <div class="tabs" role="tablist"><button role="tab" data-tab="media">Media</button><button role="tab" data-tab="style">Style</button><button role="tab" data-tab="text">Titles</button><button role="tab" data-tab="export">Export</button></div>
+  <div data-panel="media">
+    <input type="hidden" id="vtype" value="album">
+    <label class="file big"><span>Album sheets or photos<small>Any size or shape: JPEG, PNG or WebP. You can also drag them here.</small></span><b>Add files</b><input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <label class="albumonly">Image layout<select id="layout"><option value="auto">Automatic</option><option value="spread">Every image is a two-page sheet (as before)</option><option value="single">Every image is a single page</option></select></label>
+    <label class="file"><span>Cover page<small>Optional</small></span><b>Browse</b><input type="file" id="cover" accept="image/jpeg,image/png,image/webp"></label>
+    <label>Music<select id="music"><option value="piano">Gentle piano (built in)</option><option value="lullaby">Soft lullaby (built in)</option><option value="festive">Happy celebration (built in)</option><option value="own">My own song</option><option value="none">No music</option></select></label>
+    <div id="trim" hidden>
+      <span class="trimhead">Part of the song to use</span>
+      <canvas id="wave" width="560" height="112" aria-label="Song waveform. Click or drag to set where the song starts."></canvas>
+      <div class="pair"><label>Start at<input id="sfrom" placeholder="0:00" inputmode="numeric"></label><label>End at<input id="sto" placeholder="Song end" inputmode="numeric"></label></div>
+      <button id="listen" type="button">Listen from start</button>
+      <p class="hint" id="cueinfo"></p>
+    </div>
+    <label class="file"><span>My own song<small>MP3, M4A or WAV</small></span><b>Browse</b><input type="file" id="song" accept="audio/*"></label>
+  </div>
+  <div data-panel="style">
+    <label>Event template<select id="event"><option value="">Custom</option><option value="wedding">Wedding</option><option value="birthday">Birthday</option><option value="baby">Baby shoot</option><option value="house">Housewarming</option><option value="party">Party</option></select></label>
+    <label class="reelonly">Transition<select id="style"><option value="fade">Soft crossfade</option><option value="diamond">Golden diamond reveal</option><option value="shutter">Shutter slices</option><option value="tiles">3D flip mosaic</option><option value="whip">Whip zoom flash</option><option value="prints">Falling prints</option></select></label>
+    <fieldset class="albumonly"><legend>Background</legend><div id="sw"></div><input type="hidden" id="bg" value="0"></fieldset>
+    <label hidden>Own background photo<input type="file" id="bgfile" accept="image/*"></label>
+    <div class="pair">
+      <label>Border<select id="border"><option value="double">Classic double line</option><option value="none">No border</option><option value="corners">Royal corners</option><option value="pearls">Pearl string</option><option value="deco">Art deco</option><option value="vine">Floral vines</option><option value="frame">Broad frame</option></select></label>
+      <label>Border colour<select id="bcol"><option value="#d9b56a">Gold</option><option value="#d5dbe4">Silver</option><option value="#e3a58f">Rose gold</option><option value="#fffaf0">Ivory</option></select></label>
+    </div>
+    <div class="pair">
+      <label>Close-up seconds<input type="number" id="hold" value="3" min="1" max="20"></label>
+      <label>Page turn seconds<input type="number" id="turn" value="1.8" min="0.8" max="5" step="0.1"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="tour" checked>Show left and right pages close up</label>
+    <label class="check"><input type="checkbox" id="spark" checked>Golden sparkles in the background</label>
+  </div>
+  <div data-panel="text">
+    <label>Opening title<input id="title" placeholder="Saanvi’s First Year Journey"></label>
+    <fieldset><legend>Studio end page</legend>
+      <label class="file"><span>Photo or logo<small>Optional</small></span><b>Browse</b><input type="file" id="studio" accept="image/*"></label>
+      <input id="sabove" placeholder="Top line: Captured with love by" aria-label="Top line">
+      <input id="sname" placeholder="Studio name" aria-label="Studio name">
+      <input id="sline" placeholder="For Photography Services" aria-label="Services line">
+      <input id="sinfo" placeholder="Phone or address" aria-label="Phone or address">
+    </fieldset>
+  </div>
+  <div data-panel="export">
+    <label>Video name<input id="name" placeholder="Priya and Arjun Wedding"></label>
+    <label>Quality<select id="q"><option value="1080">Full HD 1080p</option><option value="720">HD 720p (smaller file)</option><option value="2160">4K 2160p</option></select></label>
+    <p class="hint">The video is made on this device as an MP4 file. Your photos are not uploaded.</p>
+  </div>
+</aside>
+<div class="stage">
+  <div id="player">
+    <div class="screen"><canvas id="view" width="1280" height="720"></canvas>
+      <div class="emptystate"><strong>Add your album sheets to begin</strong><span>Drag photos here, or choose them from this device.</span><button id="emptyadd" class="primary">Add files</button></div></div>
+    <div class="row"><button id="play" disabled>Play</button><input type="range" id="seek" min="0" value="0" step="0.01" aria-label="Preview position"><span id="clock">0:00</span><button id="fs" title="Full screen (F)" aria-label="Full screen">⛶</button></div>
+  </div>
+  <div class="output">
+    <p id="status" role="status">Add your sheets to begin.</p>
+    <div class="actions"><button id="clearall" hidden>Clear all</button><button id="cancel" hidden>Cancel</button><a id="save" class="btn primary" hidden>Save video</a><button id="share" hidden>Share video</button></div>
+    <div id="progress" hidden><div id="bar"></div></div>
+  </div>
+  <div id="thumbs"></div>
+</div>
+</main>
+<script src="music.js"></script>
+<script src="beats.js"></script>
+<script src="app.js"></script>
+<script src="reels.js"></script>
+</body></html>

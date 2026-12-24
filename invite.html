@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E-invite Video Maker</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="ui.css">
+<script src="mp4-muxer.js"></script>
+</head><body class="editor tall">
+<header class="bar">
+  <div class="brand"><img src="icon-192.png" alt=""><h1>E-invite Video Maker</h1></div>
+  <nav class="apps" id="appnav"></nav><script src="nav.js"></script>
+  <div class="actions"><button id="render" class="primary">Render invite</button></div>
+</header>
+<main>
+<aside class="panel">
+  <div class="tabs" role="tablist"><button role="tab" data-tab="photos">Photos</button><button role="tab" data-tab="details">Details</button><button role="tab" data-tab="style">Style</button><button role="tab" data-tab="studio">Studio</button><button role="tab" data-tab="out">Output</button></div>
+
+  <div data-panel="photos">
+    <p class="note">Add 3 to 6 photos of the couple or family. The first photo opens the invite.</p>
+    <label class="file big"><span>Photos<small>JPEG, PNG or WebP. You can also drag them here.</small></span><b>Add files</b><input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <div id="thumbs" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+  </div>
+
+  <div data-panel="details">
+    <label>Invitation type<select id="kind"><option value="wedding">Wedding</option><option value="engagement">Engagement</option><option value="birthday">Birthday</option><option value="baby">Baby shower</option><option value="house">Housewarming</option></select></label>
+    <label>Names or title<input id="title" placeholder="Priya weds Arjun" maxlength="80"></label>
+    <label>Line above the title<input id="tag" maxlength="80"></label>
+    <label>Invitation message<textarea id="msg" rows="3" maxlength="240"></textarea></label>
+    <label>Hosts line<textarea id="hosts" rows="2" maxlength="200" placeholder="With the blessings of Mr. and Mrs. …"></textarea></label>
+    <h2 style="margin-top:8px">Events</h2>
+    <div id="events"></div>
+    <button type="button" id="addev">Add an event</button>
+    <h2>Location and contact</h2>
+    <label>Map link or venue address<input id="maplink" placeholder="Paste a Google Maps link, or type the address"></label>
+    <label>Contact line<input id="rsvp" placeholder="RSVP: 98765 43210" maxlength="80"></label>
+  </div>
+
+  <div data-panel="style">
+    <label>Theme<select id="theme"><option value="0">Royal maroon</option><option value="1">Midnight gold</option><option value="2">Emerald palace</option><option value="3">Ivory champagne</option><option value="4">Purple velvet</option><option value="5">Rose blush</option></select></label>
+    <div class="pair">
+      <label>Border<select id="border"><option value="corners">Royal corners</option><option value="double">Classic double line</option><option value="pearls">Pearl string</option><option value="deco">Art deco</option><option value="vine">Floral vines</option><option value="frame">Broad frame</option><option value="none">No border</option></select></label>
+      <label>Border colour<select id="bcol"><option value="#d9b56a">Gold</option><option value="#d5dbe4">Silver</option><option value="#e3a58f">Rose gold</option><option value="#fffaf0">Ivory</option></select></label>
+    </div>
+    <div class="pair">
+      <label>Seconds per photo<input type="number" id="pdur" value="2.6" min="1.5" max="8" step="0.1"></label>
+      <label>Seconds per event<input type="number" id="edur" value="3.6" min="2" max="10" step="0.1"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="spark" checked>Golden sparkles</label>
+    <label class="check"><input type="checkbox" id="qrcard" checked>Show the map code (QR) page</label>
+  </div>
+
+  <div data-panel="studio">
+    <fieldset><legend>Studio credit at the end</legend>
+      <label class="file"><span>Logo<small>Optional</small></span><b>Browse</b><input type="file" id="logo" accept="image/*"></label>
+      <input id="sabove" placeholder="Top line: Invitation designed by" aria-label="Top line">
+      <input id="sname" placeholder="Studio name" aria-label="Studio name">
+      <input id="sline" placeholder="For Photography Services" aria-label="Services line">
+      <input id="sinfo" placeholder="Phone or address" aria-label="Phone or address">
+    </fieldset>
+    <label class="check"><input type="checkbox" id="credit" checked>Finish with the studio page</label>
+    <p class="hint">These studio lines are shared with the Album and Reel makers.</p>
+  </div>
+
+  <div data-panel="out">
+    <label>Music<select id="music"><option value="piano">Gentle piano (built in)</option><option value="festive">Happy celebration (built in)</option><option value="lullaby">Soft lullaby (built in)</option><option value="own">My own song</option><option value="none">No music</option></select></label>
+    <label class="file"><span>My own song<small>MP3, M4A or WAV</small></span><b>Browse</b><input type="file" id="song" accept="audio/*"></label>
+    <label>Start the song at<input id="sfrom" placeholder="0:00" inputmode="numeric"></label>
+    <label class="check"><input type="checkbox" id="beatsync" checked>Change scenes on the beat</label>
+    <label>Video name<input id="name" placeholder="Priya and Arjun Invite"></label>
+    <label>Quality<select id="q"><option value="1080">Full HD 1080p</option><option value="720">HD 720p (smaller file)</option></select></label>
+    <button type="button" id="png">Download the invitation card (PNG)</button>
+    <p class="hint">The video is vertical (9:16) for WhatsApp Status and Instagram. Everything is made on this device. Nothing is uploaded.</p>
+  </div>
+</aside>
+<div class="stage">
+  <div id="player">
+    <div class="screen"><canvas id="view" width="540" height="960"></canvas></div>
+    <div class="row"><button id="play">Play</button><input type="range" id="seek" min="0" value="0" step="0.01" aria-label="Preview position"><span id="clock">0:00</span><button id="fs" title="Full screen" aria-label="Full screen">⛶</button></div>
+  </div>
+  <div class="output">
+    <p id="status" role="status">Fill in the details. The preview updates as you type.</p>
+    <div class="actions"><button id="cancel" hidden>Cancel</button><a id="save" class="btn primary" hidden>Save video</a><button id="share" hidden>Share video</button></div>
+    <div id="progress" hidden><div id="bar"></div></div>
+  </div>
+</div>
+</main>
+<script src="music.js"></script>
+<script src="beats.js"></script>
+<script src="qr.js"></script>
+<script src="kit.js"></script>
+<script src="invite.js"></script>
+</body></html>

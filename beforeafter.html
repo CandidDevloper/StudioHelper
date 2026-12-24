@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Before / After Reel</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="ui.css">
+<script src="mp4-muxer.js"></script>
+</head><body class="editor empty tall">
+<header class="bar">
+  <div class="brand"><img src="icon-192.png" alt=""><h1>Before / After Reel</h1></div>
+  <nav class="apps" id="appnav"></nav><script src="nav.js"></script>
+  <div class="actions"><button id="render" class="primary" disabled>Render reel</button></div>
+</header>
+<main>
+<aside class="panel">
+  <div class="tabs" role="tablist"><button role="tab" data-tab="photos">Photos</button><button role="tab" data-tab="style">Style</button><button role="tab" data-tab="text">Titles</button><button role="tab" data-tab="music">Music</button><button role="tab" data-tab="export">Export</button></div>
+
+  <div data-panel="photos">
+    <p class="note">Each pair is one unedited photo and its final edited version. The reel sweeps from one to the other.</p>
+    <label class="file big"><span>Add many at once<small>Choose 2, 4, 6… photos. They are paired in name order: before, after, before, after.</small></span><b>Add files</b><input type="file" id="many" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <div id="pairs"></div>
+    <button id="addpair" type="button">Add one more pair</button>
+  </div>
+
+  <div data-panel="style">
+    <label>Reveal<select id="reveal"><option value="slider">Slider wipe, left to right</option><option value="vertical">Wipe from top to bottom</option><option value="circle">Circle opening</option><option value="curtain">Curtain opening from the centre</option></select></label>
+    <label>Photo size<select id="fit"><option value="fit">Whole photo with a soft background</option><option value="fill">Fill the screen</option></select></label>
+    <label class="check"><input type="checkbox" id="badge" checked>Show the badge (RAW, FINAL GRADE)</label>
+    <div class="pair">
+      <label>Badge before<input id="lb" value="RAW" maxlength="20"></label>
+      <label>Badge after<input id="la" value="FINAL GRADE" maxlength="20"></label>
+    </div>
+    <label>Slider colour<select id="hcol"><option value="#e8c477">Gold</option><option value="#ffffff">White</option><option value="#d5dbe4">Silver</option><option value="#e3a58f">Rose gold</option></select></label>
+    <div class="pair">
+      <label>Before shown (seconds)<input type="number" id="hb" value="1.2" min="0.3" max="6" step="0.1"></label>
+      <label>Reveal takes (seconds)<input type="number" id="rv" value="2.4" min="0.8" max="8" step="0.1"></label>
+    </div>
+    <label>After shown (seconds)<input type="number" id="ha" value="2" min="0.5" max="8" step="0.1"></label>
+    <label class="check"><input type="checkbox" id="pulse" checked>Pulse and flash on the beat of the music</label>
+    <label class="check"><input type="checkbox" id="spark">Golden sparkles</label>
+  </div>
+
+  <div data-panel="text">
+    <label>Opening title<input id="title" placeholder="Wedding edit: before and after"></label>
+    <fieldset><legend>Studio name on the video</legend>
+      <label class="file"><span>Logo<small>Optional. Shown in the corner.</small></span><b>Browse</b><input type="file" id="logo" accept="image/*"></label>
+      <input id="sabove" placeholder="Top line: Captured with love by" aria-label="Top line">
+      <input id="sname" placeholder="Studio name" aria-label="Studio name">
+      <input id="sline" placeholder="For Photography Services" aria-label="Services line">
+      <input id="sinfo" placeholder="Phone or address" aria-label="Phone or address">
+    </fieldset>
+    <label class="check"><input type="checkbox" id="endcard" checked>Finish with the studio page</label>
+    <p class="hint">These studio lines are shared with the Album and Reel makers.</p>
+  </div>
+
+  <div data-panel="music">
+    <label>Music<select id="music"><option value="festive">Happy celebration (built in)</option><option value="piano">Gentle piano (built in)</option><option value="lullaby">Soft lullaby (built in)</option><option value="own">My own song</option><option value="none">No music</option></select></label>
+    <label class="file"><span>My own song<small>MP3, M4A or WAV</small></span><b>Browse</b><input type="file" id="song" accept="audio/*"></label>
+    <label>Start the song at<input id="sfrom" placeholder="0:00" inputmode="numeric"></label>
+    <label class="check"><input type="checkbox" id="beatsync" checked>Time every reveal to the beat</label>
+    <p class="hint" id="beatinfo">Pick a song and the tempo will show here.</p>
+  </div>
+
+  <div data-panel="export">
+    <label>Reel name<input id="name" placeholder="Priya and Arjun Before After"></label>
+    <label>Quality<select id="q"><option value="1080">Full HD 1080p</option><option value="720">HD 720p (smaller file)</option></select></label>
+    <p class="hint">The video is made on this device as an MP4 file, ready for Instagram Reels and WhatsApp Status. Your photos are not uploaded.</p>
+  </div>
+</aside>
+<div class="stage">
+  <div id="player">
+    <div class="screen"><canvas id="view" width="540" height="960"></canvas>
+      <div class="emptystate"><strong>Add a before and an after photo</strong><span>Choose them on the left, or drag photos here.</span></div></div>
+    <div class="row"><button id="play" disabled>Play</button><input type="range" id="seek" min="0" value="0" step="0.01" aria-label="Preview position"><span id="clock">0:00</span><button id="fs" title="Full screen" aria-label="Full screen">⛶</button></div>
+  </div>
+  <div class="output">
+    <p id="status" role="status">Add your photos to begin.</p>
+    <div class="actions"><button id="cancel" hidden>Cancel</button><a id="save" class="btn primary" hidden>Save video</a><button id="share" hidden>Share video</button></div>
+    <div id="progress" hidden><div id="bar"></div></div>
+  </div>
+</div>
+</main>
+<script src="music.js"></script>
+<script src="beats.js"></script>
+<script src="kit.js"></script>
+<script src="beforeafter.js"></script>
+</body></html>
