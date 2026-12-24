@@ -2,12 +2,12 @@ const $=id=>document.getElementById(id);
 let sheets=[],cover=null,own=null,t=0,playing=false,busy=false,stop=false,last=0;
 const reel=()=>$('vtype').value==='reel';
 const load=async(f,small)=>{const m=document.body.classList.contains('mobile');
-  const full=await createImageBitmap(f),cap=reel()?(small?1000:m?2560:3840):(small?(m?1400:1800):(m?3000:4800));
+  const full=await Photo.bitmap(f),cap=reel()?(small?1000:m?2560:3840):(small?(m?1400:1800):(m?3000:4800));
   const k=Math.min(1,cap/Math.max(full.width,full.height));
   if(k===1)return full;
   const out=await createImageBitmap(full,{resizeWidth:Math.max(1,Math.round(full.width*k)),resizeHeight:Math.max(1,Math.round(full.height*k)),resizeQuality:'high'});full.close();return out};
 const kept={}; // original files that a saved project must carry
-const bound=async(f,max)=>{const b=await createImageBitmap(f),k=Math.min(1,max/Math.max(b.width,b.height));if(k===1)return b;
+const bound=async(f,max)=>{const b=await Photo.bitmap(f),k=Math.min(1,max/Math.max(b.width,b.height));if(k===1)return b;
   const o=await createImageBitmap(b,{resizeWidth:Math.round(b.width*k),resizeHeight:Math.round(b.height*k),resizeQuality:'high'});b.close();return o};
 // keep full-size pictures only for the listed sheets; the rest use their small preview
 async function sharpen(keep){
@@ -348,14 +348,14 @@ $('files').onchange=async e=>{
   const add=sheets.length&&!e.keep&&!e.replace; // choosing or dropping more photos adds them; opening a project replaces
   if(!add){sheets.forEach(s=>s.small.close());sheets=[]}let bad=[];show();
   for(const [i,f] of fs.entries()){$('status').textContent=`Loading sheet ${i+1} of ${fs.length}`;
-    try{const small=await load(f,true);sheets.push({id:++nextId,name:f.name,file:f,small,img:small})}catch{bad.push(f.name)}}
+    try{const small=await load(f,true);sheets.push({id:++nextId,name:f.name,file:f,small,img:small})}catch(err){bad.push(Photo.why(f,err))}}
   loading(-1);
-  if(!add)t=0;list();$('status').textContent=bad.length?'Could not open: '+bad.join(', ')+'. Save them as RGB JPEG and add again.':ready();
+  if(!add)t=0;list();$('status').textContent=bad.length?'Could not open: '+bad.join(', ')+'. Save them as JPEG and add again.':ready();
 };
 const ready=()=>{const n=sheets.length;if(reel())return `${n} photo${n===1?'':'s'} ready.`;
   const k=book().list.length;return `${n} image${n===1?'':'s'} ready, ${k} album spread${k===1?'':'s'}.`};
 async function pickImage(e,make,use){const f=e.target.files[0];if(!f)return;loading(1);
-  try{use(await make(f))}catch{$('status').textContent='Could not open '+f.name+'. Save it as an RGB JPEG or PNG and add it again.'}
+  try{use(await make(f))}catch(err){$('status').textContent='Could not open '+Photo.why(f,err)+'. Save it as JPEG and add it again.'}
   loading(-1);show()}
 $('cover').onchange=e=>pickImage(e,f=>load(f),img=>{cover?.close();cover=img;coverKey='';t=0});
 $('bgfile').onchange=e=>pickImage(e,f=>bound(f,3840),img=>{own?.close();own=img;ownVersion++;pick(OWN)});
@@ -512,7 +512,7 @@ const named=(id,name)=>{const el=$(id).closest('.file')?.querySelector('small');
 for(const id of ['cover','studio','song','bgfile'])$(id).addEventListener('change',e=>named(id,e.target.files[0]?.name));
 $('emptyadd').onclick=()=>$('files').click();
 for(const type of ['dragover','drop'])addEventListener(type,e=>e.preventDefault());
-addEventListener('drop',e=>{const files=[...e.dataTransfer.files].filter(f=>/^image\/(jpeg|png|webp)$/.test(f.type));
+addEventListener('drop',async e=>{const files=await Photo.filter(e.dataTransfer.files);
   if(files.length&&!busy&&!pending)$('files').onchange({target:{files}})});
 
 // hand-off from Studio Manager (same browser): fills the title and video name for the chosen client

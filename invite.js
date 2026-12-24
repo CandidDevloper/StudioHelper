@@ -205,7 +205,7 @@
   Kit.exporter({renderBtn:$('render'),name:$('name'),quality:$('q'),
     getSpec(){pl.pause();if(!$('title').value.trim())throw Error('Type the names or title first (Details tab).');
       const t=mapText();if(t)try{QR.make(t)}catch{throw Error('The map link is too long for a QR code. Use a shorter link.')}
-      return {total:plan().total,draw,music,name:$('title').value||'Invite',text:[$('title').value,$('tag').value,$('msg').value,$('hosts').value,$('rsvp').value,...events.flatMap(e=>[e.name,e.venue,e.time]),...Object.values(brand())].join(' '),after:()=>pl.show()}}});
+      return {total:()=>plan().total,draw,music,name:$('title').value||'Invite',text:[$('title').value,$('tag').value,$('msg').value,$('hosts').value,$('rsvp').value,...events.flatMap(e=>[e.name,e.venue,e.time]),...Object.values(brand())].join(' '),after:()=>pl.show()}}});
 
   // opened from Studio Manager
   const h=Kit.handoff('invite');

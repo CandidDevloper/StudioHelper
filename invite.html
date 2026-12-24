@@ -17,7 +17,7 @@
 
   <div data-panel="photos">
     <p class="note">Add 3 to 6 photos of the couple or family. The first photo opens the invite.</p>
-    <label class="file big"><span>Photos<small>JPEG, PNG or WebP. You can also drag them here.</small></span><b>Add files</b><input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <label class="file big"><span>Photos<small>JPEG, TIFF, PSD, PNG or WebP, with any file ending. You can also drag them here.</small></span><b>Add files</b><input type="file" id="files" multiple></label>
     <div id="thumbs" style="display:flex;gap:8px;flex-wrap:wrap"></div>
   </div>
 
@@ -51,7 +51,7 @@
 
   <div data-panel="studio">
     <fieldset><legend>Studio credit at the end</legend>
-      <label class="file"><span>Logo<small>Optional</small></span><b>Browse</b><input type="file" id="logo" accept="image/*"></label>
+      <label class="file"><span>Logo<small>Optional</small></span><b>Browse</b><input type="file" id="logo"></label>
       <input id="sabove" placeholder="Top line: Invitation designed by" aria-label="Top line">
       <input id="sname" placeholder="Studio name" aria-label="Studio name">
       <input id="sline" placeholder="For Photography Services" aria-label="Services line">
@@ -84,6 +84,7 @@
   </div>
 </div>
 </main>
+<script src="photo.js"></script>
 <script src="music.js"></script>
 <script src="beats.js"></script>
 <script src="qr.js"></script>

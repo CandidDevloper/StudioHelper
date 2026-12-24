@@ -20,9 +20,9 @@
   <div class="tabs" role="tablist"><button role="tab" data-tab="media">Media</button><button role="tab" data-tab="style">Style</button><button role="tab" data-tab="text">Titles</button><button role="tab" data-tab="export">Export</button></div>
   <div data-panel="media">
     <input type="hidden" id="vtype" value="album">
-    <label class="file big"><span>Album sheets or photos<small>Any size or shape: JPEG, PNG or WebP. You can also drag them here.</small></span><b>Add files</b><input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <label class="file big"><span>Album sheets or photos<small>Any size or shape: JPEG, TIFF, PSD, PNG or WebP, with any file ending. You can also drag them here.</small></span><b>Add files</b><input type="file" id="files" multiple></label>
     <label class="albumonly">Image layout<select id="layout"><option value="auto">Automatic</option><option value="spread">Every image is a two-page sheet (as before)</option><option value="single">Every image is a single page</option></select></label>
-    <label class="file"><span>Cover page<small>Optional</small></span><b>Browse</b><input type="file" id="cover" accept="image/jpeg,image/png,image/webp"></label>
+    <label class="file"><span>Cover page<small>Optional</small></span><b>Browse</b><input type="file" id="cover"></label>
     <label>Music<select id="music"><option value="piano">Gentle piano (built in)</option><option value="lullaby">Soft lullaby (built in)</option><option value="festive">Happy celebration (built in)</option><option value="own">My own song</option><option value="none">No music</option></select></label>
     <div id="trim" hidden>
       <span class="trimhead">Part of the song to use</span>
@@ -37,7 +37,7 @@
     <label>Event template<select id="event"><option value="">Custom</option><option value="wedding">Wedding</option><option value="birthday">Birthday</option><option value="baby">Baby shoot</option><option value="house">Housewarming</option><option value="party">Party</option></select></label>
     <label class="reelonly">Transition<select id="style"><option value="fade">Soft crossfade</option><option value="diamond">Golden diamond reveal</option><option value="shutter">Shutter slices</option><option value="tiles">3D flip mosaic</option><option value="whip">Whip zoom flash</option><option value="prints">Falling prints</option></select></label>
     <fieldset class="albumonly"><legend>Background</legend><div id="sw"></div><input type="hidden" id="bg" value="0"></fieldset>
-    <label hidden>Own background photo<input type="file" id="bgfile" accept="image/*"></label>
+    <label hidden>Own background photo<input type="file" id="bgfile"></label>
     <div class="pair">
       <label>Border<select id="border"><option value="double">Classic double line</option><option value="none">No border</option><option value="corners">Royal corners</option><option value="pearls">Pearl string</option><option value="deco">Art deco</option><option value="vine">Floral vines</option><option value="frame">Broad frame</option></select></label>
       <label>Border colour<select id="bcol"><option value="#d9b56a">Gold</option><option value="#d5dbe4">Silver</option><option value="#e3a58f">Rose gold</option><option value="#fffaf0">Ivory</option></select></label>
@@ -52,7 +52,7 @@
   <div data-panel="text">
     <label>Opening title<input id="title" placeholder="Saanvi’s First Year Journey"></label>
     <fieldset><legend>Studio end page</legend>
-      <label class="file"><span>Photo or logo<small>Optional</small></span><b>Browse</b><input type="file" id="studio" accept="image/*"></label>
+      <label class="file"><span>Photo or logo<small>Optional</small></span><b>Browse</b><input type="file" id="studio"></label>
       <input id="sabove" placeholder="Top line: Captured with love by" aria-label="Top line">
       <input id="sname" placeholder="Studio name" aria-label="Studio name">
       <input id="sline" placeholder="For Photography Services" aria-label="Services line">
@@ -79,6 +79,7 @@
   <div id="thumbs"></div>
 </div>
 </main>
+<script src="photo.js"></script>
 <script src="music.js"></script>
 <script src="beats.js"></script>
 <script src="app.js"></script>

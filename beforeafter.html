@@ -17,7 +17,7 @@
 
   <div data-panel="photos">
     <p class="note">Each pair is one unedited photo and its final edited version. The reel sweeps from one to the other.</p>
-    <label class="file big"><span>Add many at once<small>Choose 2, 4, 6… photos. They are paired in name order: before, after, before, after.</small></span><b>Add files</b><input type="file" id="many" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <label class="file big"><span>Add many at once<small>Choose 2, 4, 6… photos. They are paired in name order: before, after, before, after.</small></span><b>Add files</b><input type="file" id="many" multiple></label>
     <div id="pairs"></div>
     <button id="addpair" type="button">Add one more pair</button>
   </div>
@@ -43,7 +43,7 @@
   <div data-panel="text">
     <label>Opening title<input id="title" placeholder="Wedding edit: before and after"></label>
     <fieldset><legend>Studio name on the video</legend>
-      <label class="file"><span>Logo<small>Optional. Shown in the corner.</small></span><b>Browse</b><input type="file" id="logo" accept="image/*"></label>
+      <label class="file"><span>Logo<small>Optional. Shown in the corner.</small></span><b>Browse</b><input type="file" id="logo"></label>
       <input id="sabove" placeholder="Top line: Captured with love by" aria-label="Top line">
       <input id="sname" placeholder="Studio name" aria-label="Studio name">
       <input id="sline" placeholder="For Photography Services" aria-label="Services line">
@@ -80,6 +80,7 @@
   </div>
 </div>
 </main>
+<script src="photo.js"></script>
 <script src="music.js"></script>
 <script src="beats.js"></script>
 <script src="kit.js"></script>

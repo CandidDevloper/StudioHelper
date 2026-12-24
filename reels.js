@@ -60,7 +60,7 @@ function reelDraw(c,W,H,time){
   let s=L[0],q=time;for(const g of L){s=g;if(q<=g.d)break;q-=g.d}
   const T=num('turn',1.8,.8,5),style=$('style').value;
   if(s.type==='studio'){back(c,s.i,q,W,H);endPage(c,W,H,q,(H-W*1.3)/2,W*1.3,true)}
-  else{const p=clip(q/(style==='prints'?T:Math.min(T,style==='fade'?.7:1))),j=s.i-1;
+  else{const p=clip(q/T),j=s.i-1;
     if(style==='prints')prints(c,s.i,q,j,p,W,H);
     else if(j>=0&&p<1)(FX[style]||FX.fade)(c,scene(0,j,s.d+q,W,H),scene(1,s.i,q,W,H),p,W,H);
     else{back(c,s.i,q,W,H);front(c,s.i,q,W,H)}}

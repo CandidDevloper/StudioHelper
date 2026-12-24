@@ -118,11 +118,11 @@
         const l=document.createElement('label');l.className='file';const sp=document.createElement('span');sp.append(label);
         const sm=document.createElement('small');sm.textContent=p[nameKey]||'Choose a photo';sp.append(sm);
         const bt=document.createElement('b');bt.textContent=p[key]?'Change':'Browse';
-        const inp=document.createElement('input');inp.type='file';inp.accept='image/jpeg,image/png,image/webp';
+        const inp=document.createElement('input');inp.type='file';
         inp.onclick=()=>{inp.value=''};
         inp.onchange=async()=>{const f=inp.files[0];if(!f)return;sm.textContent='Loading…';
           try{const img=await Kit.bound(f,2000);p[key]?.close();p[key]=img;p[nameKey]=f.name;rows();refresh()}
-          catch{sm.textContent='Could not open that photo. Save it as JPEG or PNG.'}};
+          catch(err){sm.textContent='Could not open '+Photo.why(f,err)}};
         l.append(sp,bt,inp);
         if(p[key]){l.insertBefore(thumb(p[key]),bt)}
         d.append(l);
@@ -164,7 +164,7 @@
 
   Kit.exporter({renderBtn:$('render'),name:$('name'),quality:$('q'),
     getSpec(){if(!ready().length)throw Error('Add at least one before and after pair.');pl.pause();
-      return {total:plan().total,draw,music,name:$('name').value||'Before After',text:[$('title').value,$('lb').value,$('la').value,...Object.values(Kit.brand())].join(' '),after:()=>pl.show()}}});
+      return {total:()=>plan().total,draw,music,name:$('name').value||'Before After',text:[$('title').value,$('lb').value,$('la').value,...Object.values(Kit.brand())].join(' '),after:()=>pl.show()}}});
 
   // opened from Studio Manager
   const h=Kit.handoff('beforeafter');if(h){$('title').value=h.title||h.name||'';$('name').value=[h.name,h.event,'Before After'].filter(Boolean).join(' ');say('Opened for '+(h.name||'client')+'. Add the photos to begin.')}

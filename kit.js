@@ -14,7 +14,7 @@ const Kit=(()=>{
   function layout(){const q=matchMedia('(max-width: 860px)'),f=()=>document.body.classList.toggle('mobile',q.matches);q.addEventListener('change',f);f()}
 
   // image that is never larger than max pixels on its long side
-  async function bound(f,max){const b=await createImageBitmap(f),k=Math.min(1,max/Math.max(b.width,b.height));if(k===1)return b;
+  async function bound(f,max){const b=await Photo.bitmap(f),k=Math.min(1,max/Math.max(b.width,b.height));if(k===1)return b;
     const o=await createImageBitmap(b,{resizeWidth:Math.round(b.width*k),resizeHeight:Math.round(b.height*k),resizeQuality:'high'});b.close();return o}
 
   function tabs(first){
@@ -140,6 +140,7 @@ const Kit=(()=>{
     const big=Math.max(W,H),config={codec:big>2000?'avc1.640033':big<1300?'avc1.64001f':'avc1.640028',width:W,height:H,bitrate,framerate:fps};
     if(!(await VideoEncoder.isConfigSupported(config)).supported)throw Error('This computer cannot encode this quality. Try 720p.');
     await music.ensure();const song=music.song;
+    if(typeof total==='function')total=total(); // measured now, because beat timing needs the loaded music
     let ac=null;
     if(song){for(const [codec,n] of [['mp4a.40.2','aac'],['opus','opus']]){const cfg={codec,sampleRate:48000,numberOfChannels:2,bitrate:192000};
       if(window.AudioEncoder&&(await AudioEncoder.isConfigSupported(cfg)).supported){ac={cfg,name:n};break}}
@@ -209,7 +210,7 @@ const Kit=(()=>{
 
   // drag and drop of image files anywhere on the page
   function drop(cb){for(const t of ['dragover','drop'])addEventListener(t,e=>e.preventDefault());
-    addEventListener('drop',e=>{const f=[...e.dataTransfer.files].filter(x=>/^image\/(jpeg|png|webp)$/.test(x.type));if(f.length)cb(f)})}
+    addEventListener('drop',async e=>{const f=await Photo.filter(e.dataTransfer.files);if(f.length)cb(f)})}
   const sortNames=fs=>[...fs].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
 
   return {layout,$,clip,ease,mix,fmt,seconds,say,wait,clean,bound,tabs,brandInit,brand,handoff,fonts,cover,soft,lines,para,pill,sparkles,border,music,player,render,exporter,drop,sortNames};

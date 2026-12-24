@@ -4,7 +4,6 @@
   const $=id=>document.getElementById(id);
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const clean=s=>String(s||'').replace(/[\\/:*?"<>|#&']/g,'').replace(/\s+/g,' ').trim();
-  const IMG=/\.(jpe?g|png|webp)$/i;
   const keys={studio:'sname',phone:'wa-phone'};
   for(const [id,k] of Object.entries(keys)){try{$(id).value=localStorage.getItem(k)||''}catch{}$(id).addEventListener('change',()=>{try{localStorage.setItem(k,$(id).value)}catch{}})}
 
@@ -20,14 +19,14 @@
   // ================= 1. make the page
   let files=[],stop=false,outUrl=null,outFile=null;
   const sizeOf=n=>n>=1e9?(n/1e9).toFixed(1)+' GB':Math.max(1,Math.round(n/1e6))+' MB';
-  function take(list){
-    const arr=[...list].filter(f=>IMG.test(f.name)||/^image\/(jpeg|png|webp)$/.test(f.type));
+  async function take(list){
+    const arr=await Photo.filter(list);
     const rel=f=>f.webkitRelativePath?f.webkitRelativePath.split('/').slice(1).join('/'):f.name;
     arr.sort((a,b)=>rel(a).localeCompare(rel(b),undefined,{numeric:true}));
     const seen=new Map();for(const f of arr)seen.set(f.name,(seen.get(f.name)||0)+1);
     // two photos with the same file name in different folders keep their folder in the name
     files=arr.map(f=>({file:f,name:seen.get(f.name)>1?rel(f):f.name}));
-    $('count').textContent=files.length?`${files.length} photo${files.length===1?'':'s'} chosen (${sizeOf(arr.reduce((n,f)=>n+f.size,0))}).`:'No photos found. Choose JPEG, PNG or WebP files.';
+    $('count').textContent=files.length?`${files.length} photo${files.length===1?'':'s'} chosen (${sizeOf(arr.reduce((n,f)=>n+f.size,0))}).`:'No photos found. Choose JPEG, PNG, TIFF, PSD or WebP files.';
     $('make-btn').disabled=!files.length;$('done').hidden=true;
     if(!$('title').value&&arr[0]?.webkitRelativePath)$('title').value=arr[0].webkitRelativePath.split('/')[0];
   }
@@ -47,7 +46,7 @@
       for(let i=0;i<files.length&&!stop;i++){
         $('mstatus').textContent=`Making thumbnails: ${i+1} of ${files.length}`;$('mbar').firstElementChild.style.width=(i/files.length*100)+'%';
         try{
-          const bmp=await createImageBitmap(files[i].file),k=Math.min(1,px/Math.max(bmp.width,bmp.height));
+          const bmp=await Photo.bitmap(files[i].file),k=Math.min(1,px/Math.max(bmp.width,bmp.height));
           cv.width=Math.max(1,Math.round(bmp.width*k));cv.height=Math.max(1,Math.round(bmp.height*k));g.drawImage(bmp,0,0,cv.width,cv.height);bmp.close();
           const t=cv.toDataURL('image/jpeg',.72);bytes+=t.length;items.push({n:files[i].name,t});
         }catch{bad.push(files[i].name)}
@@ -100,11 +99,14 @@
 
   const norm=s=>String(s).toLowerCase().replace(/\\/g,'/');
   const base=s=>norm(s).split('/').pop();
-  function find(name){if(!src)return null;return src.get(norm(name))||src.byBase.get(base(name))||null}
+  function find(name){if(!src)return null;const n=norm(name);if(src.has(n))return src.get(n);
+    if(!n.includes('/'))return src.byBase.get(n)||null;
+    for(const [path,h] of src)if(path.endsWith('/'+n))return h; // the chosen folder is one level higher
+    return null}
   async function scan(dir,prefix,map,byBase){
     for await(const [name,h] of dir.entries()){
       if(h.kind==='directory')await scan(h,prefix+name+'/',map,byBase);
-      else if(IMG.test(name)){map.set(norm(prefix+name),h);if(!byBase.has(norm(name)))byBase.set(norm(name),h)}}
+      else{map.set(norm(prefix+name),h);if(!byBase.has(norm(name)))byBase.set(norm(name),h)}}
   }
   $('srcdir').onclick=async()=>{
     try{const dir=await showDirectoryPicker({mode:'read'});$('cstatus').textContent='Looking through the folder…';
@@ -116,10 +118,12 @@
   $('copy').onclick=async()=>{
     try{const dest=await showDirectoryPicker({mode:'readwrite'});
       const folder=await dest.getDirectoryHandle(clean('Album_Selected '+(got.title||'')).replace(/ /g,'_').replace(/_$/,'')||'Album_Selected',{create:true});
-      $('copy').disabled=true;$('cbar').hidden=false;let done=0,missing=[];const pad=String(got.items.length).length;
+      $('copy').disabled=true;$('cbar').hidden=false;let done=0,missing=[];const pad=String(got.items.length).length,used=new Set();
       for(const [i,it] of got.items.entries()){
         const h=find(it.name);if(!h){missing.push(it.name);continue}
-        const f=await h.getFile(),out=($('number').checked?String(i+1).padStart(Math.max(3,pad),'0')+'_':'')+f.name;
+        const f=await h.getFile(),wanted=($('number').checked?String(i+1).padStart(Math.max(3,pad),'0')+'_':'')+f.name;
+        let out=wanted;for(let n=2;used.has(out.toLowerCase());n++)out=wanted.replace(/(\.[^.]*)?$/,` (${n})$1`);
+        used.add(out.toLowerCase());
         const w=await (await folder.getFileHandle(out,{create:true})).createWritable();await w.write(f);await w.close();done++;
         $('cstatus').textContent=`Copying ${done} of ${got.items.length}…`;$('cbar').firstElementChild.style.width=((i+1)/got.items.length*100)+'%';
       }

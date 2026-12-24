@@ -14,7 +14,7 @@
     <h2 style="margin-top:0">Photos for the client to choose from</h2>
     <p class="hint">Choose the event photos (or a whole folder). The app makes one small web page with a thumbnail of each photo. Send that page to the client on WhatsApp. They open it on their phone, tap the heart on the photos they want, and send the list back. Nothing is uploaded anywhere.</p>
     <div class="btns">
-      <label class="btn primary filebtn" style="position:relative">Choose photos<input type="file" id="files" accept="image/jpeg,image/png,image/webp" multiple></label>
+      <label class="btn primary filebtn" style="position:relative">Choose photos<input type="file" id="files" multiple></label>
       <label class="btn filebtn" style="position:relative">Choose a folder<input type="file" id="folder" webkitdirectory></label>
       <span id="count" class="hint">No photos chosen yet.</span>
     </div>
@@ -91,6 +91,7 @@ button.p{background:var(--gold);color:#1a1410;border-color:var(--gold)}button:di
 </style></head><body>
 <header><h1 id="ttl"></h1><span class="count" id="cnt"></span><button id="only">Chosen only</button><button class="p" id="review">Review and send</button></header>
 <p class="hint" id="help">Tap a photo to see it larger. Tap the heart to choose it.</p>
+<div id="nojs" style="margin:16px;padding:16px;border:1px solid var(--gold);border-radius:8px;font-size:17px"><b>Your photos cannot be shown in this preview.</b><br>Save this file, then open it with a web browser such as Chrome. If it still does not work, please tell your studio.</div>
 <div class="grid" id="grid"></div>
 
 <div class="sheet" id="lb"><div class="top"><span id="lbn"></span><button id="lbx">Close</button></div>
@@ -103,6 +104,7 @@ button.p{background:var(--gold);color:#1a1410;border-color:var(--gold)}button:di
 
 <script>
 const PACK=/*PACK*/null;
+document.getElementById('nojs').remove();
 const KEY='sel-'+PACK.id;let sel={};
 try{sel=JSON.parse(localStorage.getItem(KEY)||'{}')}catch{}
 const $=id=>document.getElementById(id);let only=false,cur=-1;
@@ -147,5 +149,6 @@ $('file').onclick=()=>{const f=fileData();
 paint();
 <\/script></body></html></script>
 
+<script src="photo.js"></script>
 <script src="select.js"></script>
 </body></html>
